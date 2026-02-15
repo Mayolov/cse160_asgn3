@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Voxel World</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { display: block; }
+  #hud { position: fixed; top: 10px; left: 10px; color: lime; font: 14px monospace; pointer-events: none; z-index: 1; }
+  #crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #fff; font-size: 28px; pointer-events: none; z-index: 1; }
+  #info { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); color: #fff; font: 13px monospace; background: rgba(0,0,0,0.5); padding: 6px 14px; border-radius: 4px; pointer-events: none; z-index: 1; }
+  #gems { position: fixed; top: 10px; right: 10px; color: gold; font: 18px monospace; pointer-events: none; z-index: 1; }
+  #msg { position: fixed; top: 40%; left: 50%; transform: translate(-50%,-50%); color: gold; font: 22px monospace; background: rgba(0,0,0,0.8); padding: 18px 28px; border-radius: 8px; border: 2px solid gold; display: none; pointer-events: none; z-index: 2; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="webgl" width="800" height="600"></canvas>
+<div id="hud">FPS: 0</div>
+<div id="crosshair">+</div>
+<div id="gems">Gems: 0/5</div>
+<div id="info">WASD=Move | QE=Rotate | Mouse=Look | LClick=Place | RClick=Break | Click to start</div>
+<div id="msg"></div>
+
+<!-- Vertex Shader -->
+<script id="vertex-shader" type="x-shader/x-vertex">
+  attribute vec4 a_Position;
+  attribute vec2 a_UV;
+  attribute vec3 a_Normal;
+
+  uniform mat4 u_ProjectionMatrix;
+  uniform mat4 u_ViewMatrix;
+  uniform mat4 u_ModelMatrix;
+
+  varying vec2 v_UV;
+  varying vec3 v_Normal;
+
+  void main() {
+    gl_Position = u_ProjectionMatrix * u_ViewMatrix * u_ModelMatrix * a_Position;
+    v_UV = a_UV;
+    v_Normal = mat3(u_ModelMatrix) * a_Normal;
+  }
+</script>
+
+<!-- Fragment Shader -->
+<script id="fragment-shader" type="x-shader/x-fragment">
+  precision mediump float;
+
+  uniform vec4 u_BaseColor;
+  uniform float u_TexColorWeight;
+  uniform sampler2D u_Sampler0;
+  uniform sampler2D u_Sampler1;
+  uniform sampler2D u_Sampler2;
+  uniform sampler2D u_Sampler3;
+  uniform int u_WhichTexture;
+
+  varying vec2 v_UV;
+  varying vec3 v_Normal;
+
+  void main() {
+    vec4 texColor;
+    if      (u_WhichTexture == 0) texColor = texture2D(u_Sampler0, v_UV);
+    else if (u_WhichTexture == 1) texColor = texture2D(u_Sampler1, v_UV);
+    else if (u_WhichTexture == 2) texColor = texture2D(u_Sampler2, v_UV);
+    else                          texColor = texture2D(u_Sampler3, v_UV);
+
+    // Mix base color and texture color
+    vec4 color = (1.0 - u_TexColorWeight) * u_BaseColor + u_TexColorWeight * texColor;
+
+    // Simple directional light
+    float light = 0.4 + 0.6 * max(dot(normalize(v_Normal), normalize(vec3(0.5, 1.0, 0.3))), 0.0);
+    color.rgb *= light;
+
+    gl_FragColor = color;
+  }
+</script>
+
+<!-- Textbook Libraries (unchanged) -->
+<script src="lib/webgl-utils.js"></script>
+<script src="lib/webgl-debug.js"></script>
+<script src="lib/cuon-utils.js"></script>
+<script src="lib/cuon-matrix.js"></script>
+
+<!-- Our Code -->
+<script src="Camera.js"></script>
+<script src="World.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
